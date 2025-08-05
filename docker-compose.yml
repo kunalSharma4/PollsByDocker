@@ -1,0 +1,106 @@
+version: '3.9'
+
+services:
+  openjdk:
+    image: openjdk:11
+    container_name: openjdk11
+    stdin_open: true
+    tty: true
+    command: ["jshell"]
+    networks:
+      - backend
+
+  httpd:
+    build:
+      context: ./my-httpd
+    ports:
+      - "8080:80"
+    networks:
+      - backend
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - backend
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+
+  mariadb1:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb1
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb1
+      #- MARIADB_GALERA_CLUSTER_BOOTSTRAP=yes
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+    ports:
+      - "3307:3306"
+    networks:
+      - backend
+    volumes:
+      - mariadb1_data:/bitnami/mariadb
+
+  mariadb2:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb2
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb2
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+    ports:
+      - "3308:3306"
+    networks:
+      - backend
+    volumes:
+      - mariadb2_data:/bitnami/mariadb
+
+  mariadb3:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb3
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb3
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+    ports:
+      - "3309:3306"
+    networks:
+      - backend
+    volumes:
+      - mariadb3_data:/bitnami/mariadb
+    
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  mariadb1_data:
+  mariadb2_data:
+  mariadb3_data:

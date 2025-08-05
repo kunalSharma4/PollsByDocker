@@ -1,0 +1,119 @@
+--to open a docker container
+
+    docker start openjdk11
+
+--Then access jdk:
+
+    docker exec -it openjdk11 jshell
+
+--To access Redis CLi
+    docker exec -it redis redis-cli    
+
+--If you want to delete the container:
+
+    docker rm -f openjdk11
+
+--Delete container	
+    docker rm -f openjdk11   
+
+--read docker compose file
+    docker compose up -d   
+
+--Stops containers but keeps them around 
+    docker compose stop	      
+
+--Starts containers again
+    docker compose start
+
+
+--if mariadb nodes dont start use this command to bootstrap manually initialise a node as primary node . remove the line 43 to add further nodes while re-run the code with node names and configs, if cluster breaks bootstrap again
+    
+    docker run -d \
+  --name mariadb1 \
+  --network openjdk11_backend \
+  -p 3307:3306 \
+  -e MARIADB_ROOT_PASSWORD=rootpass \
+  -e MARIADB_DATABASE=mydb \
+  -e MARIADB_USER=appuser \
+  -e MARIADB_PASSWORD=apppass \
+  -e MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123 \
+  -e MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster \
+  -e MARIADB_GALERA_NODE_NAME=mariadb1 \
+  -e MARIADB_GALERA_CLUSTER_ADDRESS=gcomm:// \
+  -e MARIADB_GALERA_CLUSTER_BOOTSTRAP=yes \ 
+  bitnami/mariadb-galera:latest
+
+--Updated docker-compose.yml code to automate the bootstrap process  and to save node state in volume so you dont have to bootstrap manually.
+
+    version: '3.7'
+
+services:
+  mariadb1:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb1
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb1
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+      - MARIADB_GALERA_CLUSTER_BOOTSTRAP=yes # only for first run or recovery!
+    ports:
+      - "3307:3306"
+    networks:
+      - galera_net
+    volumes:
+      - mariadb1_data:/bitnami/mariadb
+
+  mariadb2:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb2
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb2
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+    ports:
+      - "3308:3306"
+    networks:
+      - galera_net
+    volumes:
+      - mariadb2_data:/bitnami/mariadb
+
+  mariadb3:
+    image: bitnami/mariadb-galera:latest
+    container_name: mariadb3
+    environment:
+      - MARIADB_ROOT_PASSWORD=rootpass
+      - MARIADB_DATABASE=mydb
+      - MARIADB_USER=appuser
+      - MARIADB_PASSWORD=apppass
+      - MARIADB_GALERA_CLUSTER_NAME=my_galera_cluster
+      - MARIADB_GALERA_NODE_NAME=mariadb3
+      - MARIADB_GALERA_CLUSTER_ADDRESS=gcomm://mariadb1,mariadb2,mariadb3
+      - MARIADB_GALERA_MARIABACKUP_PASSWORD=mariabackup123
+    ports:
+      - "3309:3306"
+    networks:
+      - galera_net
+    volumes:
+      - mariadb3_data:/bitnami/mariadb
+
+networks:
+  galera_net:
+    driver: bridge
+
+volumes:
+  mariadb1_data:
+  mariadb2_data:
+  mariadb3_data:
+
+
+
